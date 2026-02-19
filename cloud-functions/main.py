@@ -35,17 +35,12 @@ def start_sync(request):
         print("Fetching latest prices from OpenDOSM...")
         df = pd.read_parquet(DATA_URL)
         
-        # 3. Filter for your "Core Items" (Ayam: 1, Telur Gred A: 29)
-        ## TO BE CHANGED TO INCLUDE ALL MATERIALS 
-        core_item_codes = [1, 29, 113, 135]
-        filtered_df = df[df['item_code'].isin(core_item_codes)]
-        
-        # 4. Get the average price for each item for "Today" (latest date in file)
-        latest_date = filtered_df['date'].max()
-        daily_summary = filtered_df[filtered_df['date'] == latest_date]
+        # 3. Get the average price for each item for "Today" (latest date in file)
+        latest_date = df['date'].max()
+        daily_summary = df[df['date'] == latest_date]
         avg_prices = daily_summary.groupby('item_code')['price'].mean().reset_index()
 
-        # 5. Upload to Firestore
+        # 4. Upload to Firestore
         if isinstance(latest_date, date) and not isinstance(latest_date, datetime):
             firestore_date = datetime.combine(latest_date, time.min)
         else:
