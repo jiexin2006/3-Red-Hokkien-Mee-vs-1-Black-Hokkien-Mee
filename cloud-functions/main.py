@@ -34,51 +34,50 @@ def start_sync(request):
         # 2. Download and Read data using Pandas (very fast for Parquet)
         print("Fetching latest prices from OpenDOSM...")
         df = pd.read_parquet(DATA_URL)
-        
-        # 3. Get the average price for each item for "Today" (latest date in file)
-        latest_date = df['date'].max()
-        daily_summary = df[df['date'] == latest_date]
-        avg_prices = daily_summary.groupby('item_code')['price'].mean().reset_index()
-
-        # 4. Upload to Firestore
-        if isinstance(latest_date, date) and not isinstance(latest_date, datetime):
-            firestore_date = datetime.combine(latest_date, time.min)
-        else:
-            firestore_date = latest_date
-        # batch = db.batch()
-        # for _, row in avg_prices.iterrows():
-        #     item_id = str(int(row['item_code']))
-        #     doc_ref = db.collection("market_prices").document(item_id)
-    
-        #     batch.set(doc_ref, {
-        #         "price_avg": round(row['price'], 2),
-        #         "last_updated": firestore_date,
-        #         "status": "verified"
-        #     }, merge=True)
-        
-        # batch.commit()
+                
+        # 1. Ensure the date column is in proper datetime format
+        df['date'] = pd.to_datetime(df['date'])
+        # 2. Sort the entire dataframe by date (newest at the bottom)
+        df = df.sort_values('date', ascending=True)
+        # 3. Drop duplicates for 'item_code', keeping only the LAST (most recent) one
+        latest_prices_df = df.drop_duplicates(subset=['item_code'], keep='last')
+        # 4. Now we have one row per item. Let's calculate the average for those records.
+        avg_prices = latest_prices_df.groupby('item_code')['price'].mean().reset_index()
+        # 5. We still need a date for the 'last_updated' field. 
+        records = avg_prices.to_dict('records')
+        # Create a mapping of item_code to its specific latest date
+        date_map = latest_prices_df.set_index('item_code')['date'].to_dict()
         # Prepare the list of records
         records = avg_prices.to_dict('records')
 
-        print(f"Updating {len(avg_prices)} prices for {firestore_date}")
+        print(f"Updating {len(avg_prices)} prices for {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
 
-        # Upload in chunks of 500 to stay within Firestore limits
         for i in range(0, len(records), 500):
             batch = db.batch()
             chunk = records[i : i + 500]
             
             for row in chunk:
-                item_id = str(int(row['item_code']))
-                doc_ref = db.collection("market_prices").document(item_id)
+                item_code = row['item_code']
+                item_id = str(int(item_code))
                 
+                # Get the specific latest date for THIS item
+                raw_date = date_map.get(item_code)
+                
+                # Convert to Firestore-compatible datetime
+                if isinstance(raw_date, date) and not isinstance(raw_date, datetime):
+                    firestore_date = datetime.combine(raw_date, time.min)
+                else:
+                    firestore_date = raw_date
+
+                doc_ref = db.collection("market_prices").document(item_id)
                 batch.set(doc_ref, {
                     "price_avg": round(row['price'], 2),
                     "last_updated": firestore_date,
                     "status": "verified"
                 }, merge=True)
             
-            batch.commit() # Send 500 items at once
-        return f"Successfully synced {len(avg_prices)} items for {latest_date}", 200
+            batch.commit()
+        return f"Successfully synced {len(avg_prices)}", 200
 
     except Exception as e:
         print(f"Error: {e}")
