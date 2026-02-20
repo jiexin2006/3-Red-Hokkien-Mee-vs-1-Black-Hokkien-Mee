@@ -45,18 +45,39 @@ def start_sync(request):
             firestore_date = datetime.combine(latest_date, time.min)
         else:
             firestore_date = latest_date
-        batch = db.batch()
-        for _, row in avg_prices.iterrows():
-            item_id = str(int(row['item_code']))
-            doc_ref = db.collection("market_prices").document(item_id)
+        # batch = db.batch()
+        # for _, row in avg_prices.iterrows():
+        #     item_id = str(int(row['item_code']))
+        #     doc_ref = db.collection("market_prices").document(item_id)
     
-            batch.set(doc_ref, {
-                "price_avg": round(row['price'], 2),
-                "last_updated": firestore_date,
-                "status": "verified"
-            }, merge=True)
+        #     batch.set(doc_ref, {
+        #         "price_avg": round(row['price'], 2),
+        #         "last_updated": firestore_date,
+        #         "status": "verified"
+        #     }, merge=True)
         
-        batch.commit()
+        # batch.commit()
+        # Prepare the list of records
+        records = avg_prices.to_dict('records')
+
+        print(f"Updating {len(avg_prices)} prices for {firestore_date}")
+
+        # Upload in chunks of 500 to stay within Firestore limits
+        for i in range(0, len(records), 500):
+            batch = db.batch()
+            chunk = records[i : i + 500]
+            
+            for row in chunk:
+                item_id = str(int(row['item_code']))
+                doc_ref = db.collection("market_prices").document(item_id)
+                
+                batch.set(doc_ref, {
+                    "price_avg": round(row['price'], 2),
+                    "last_updated": firestore_date,
+                    "status": "verified"
+                }, merge=True)
+            
+            batch.commit() # Send 500 items at once
         return f"Successfully synced {len(avg_prices)} items for {latest_date}", 200
 
     except Exception as e:
