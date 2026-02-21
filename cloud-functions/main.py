@@ -39,15 +39,16 @@ def start_sync(request):
         
         # 2. CACHE CURRENT DATABASE (The Speed Trick)
         # Fetch only the necessary fields to save memory
-        print("🧠 Caching existing database prices...")
         existing_prices = {}
-        docs = db.collection("market_prices").stream() # stream() is faster for large sets
+        # Fetching all documents at once
+        docs = db.collection("market_prices").get() 
+        
         for doc in docs:
-            data = doc.to_dict()
-            # Key: "item_premise", Value: (month, price)
+            d = doc.to_dict()
+            # We store the ID (item_premise) and the current month/price
             existing_prices[doc.id] = {
-                "month": data.get('month_year', ''),
-                "price": data.get('price_max', 0)
+                "month": d.get('month_year', ''), 
+                "price": d.get('price_max', 0)
             }
 
         # 3. PREPARE UPDATES
