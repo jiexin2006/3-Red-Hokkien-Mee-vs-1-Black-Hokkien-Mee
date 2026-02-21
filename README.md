@@ -2,12 +2,13 @@
 
 ## Market price collection
 ```
-    // Collection: market_prices
+    // Updated Collection: market_prices
     {
-    "item_id": "1",          // String (The DOSM code)
-    "name": "Ayam Bersih",   // String
-    "price_avg": 9.40,       // Number (Float)
-    "unit": "1kg",           // String
-    "last_updated": "2026-02-19" // Timestamp/String
+    "district": "Pekan",                                        //String
+    "item_code": 101,                                           //Number (int)
+    "premise_code": "18578",                                    //String
+    "premise_name": "PASARAYA PANTAI SELAMAT (PERAMU) SDN BHD", //String
+    "price_max": 3.9,                                           //Number (float)
+    "state": "Pahang"                                           //String
     }
 ```
