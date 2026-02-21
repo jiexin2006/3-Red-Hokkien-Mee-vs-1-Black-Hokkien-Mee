@@ -1,4 +1,5 @@
 functions-framework==3.*
+setuptools
 firebase-admin
 google-cloud-secret-manager
 pandas
@@ -7,5 +8,4 @@ pyarrow
 requests
 datetime
 google-cloud-firestore==2.14.0
-grpcio==1.60.0
-setuptools
+grpcio==1.62.0
