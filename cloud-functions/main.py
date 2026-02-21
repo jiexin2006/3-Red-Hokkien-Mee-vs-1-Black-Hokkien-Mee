@@ -81,57 +81,37 @@ def start_sync(request):
             'state': 'first'      # Keeps the state
         }).reset_index()
 
-        # 4. PROCESS WITH LOGIC
+        # 4. PROCESS WITH LOGIC    
         batch = db.batch()
         count = 0
         acount = 0
-
+        
         for row in new_max_df.to_dict('records'):
             composite_id = f"{int(row['item_code'])}_{int(row['premise_code'])}"
+            doc_ref = db.collection("market_prices").document(composite_id)
             
-            # Check our local dictionary instead of calling Firestore
-            existing = existing_prices.get(composite_id)
-            
-            # 1. Prepare the core price data
-            update_payload = {
+            # We use batch.set with merge=True. 
+            # This will create new docs OR update existing ones without needing a .get()
+            batch.set(doc_ref, {
+                "item_code": int(row['item_code']),
+                "item_name": row['item'],
+                "premise_code": str(int(float(row['premise_code']))),
                 "price_max": round(row['price'], 2),
                 "last_updated": row['date'],
-                "month_year": row['month_year']
-            }
-
-            should_write = False
-
-            if not existing:
-                # CASE: NEW RECORD
-                # We MUST add the static metadata (Name, District, State) here
-                update_payload.update({
-                    "item_code": int(row['item_code']),
-                    "item_name": row.get('item', 'Unknown Item'),
-                    "premise_code": str(int(float(row['premise_code']))),
-                    "district": row.get('district', 'Unknown District'),
-                    "state": row.get('state', 'Unknown State')
-                })
-                should_write = True
-            else:
-                # CASE: EXISTING RECORD
-                is_new_month = row['month_year'] > existing['month']
-                is_higher_price = (row['month_year'] == existing['month']) and (row['price'] > existing['price'])
+                "month_year": row['month_year'],
+                "district": row['district'],
+                "state": row['state']
+            }, merge=True)
+            
+            count += 1
+            acount += 1
+            if count >= 500:
+                batch.commit()
+                batch = db.batch()
+                count = 0
                 
-                if is_new_month or is_higher_price:
-                    should_write = True
-
-            if should_write:
-                doc_ref = db.collection("market_prices").document(composite_id)
-                # Use merge=True as a safety net
-                batch.set(doc_ref, update_payload, merge=True)
-                count += 1
-                acount += 1
-                if count >= 499: # Batch limit
-                    batch.commit()
-                    batch = db.batch()
-                    count = 0
-                    
         batch.commit()
+        print("🚀 Blind Sync Complete - No Reads Performed.")
         print(f"Updated {acount} prices for {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         return "Successfuly sync", 200
     except Exception as e:
