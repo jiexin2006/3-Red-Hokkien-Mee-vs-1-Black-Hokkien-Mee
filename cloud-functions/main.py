@@ -118,7 +118,7 @@ def start_sync(request):
                 
                 if is_new_month or is_higher_price:
                     should_write = True
-                    
+
             if should_write:
                 doc_ref = db.collection("market_prices").document(composite_id)
                 # Use merge=True as a safety net
@@ -131,7 +131,7 @@ def start_sync(request):
                     count = 0
                     
         batch.commit()
-        print(f"Updated {acount} prices for {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}")
+        print(f"Updated {acount} prices for {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         return "Successfuly sync", 200
     except Exception as e:
         print(f"Error: {e}")
