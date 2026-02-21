@@ -117,8 +117,8 @@ def start_sync(request):
                 is_higher_price = (row['month_year'] == existing['month']) and (row['price'] > existing['price'])
                 
                 if is_new_month or is_higher_price:
-                    shoupd_write = True
-
+                    should_write = True
+                    
             if should_write:
                 doc_ref = db.collection("market_prices").document(composite_id)
                 # Use merge=True as a safety net
