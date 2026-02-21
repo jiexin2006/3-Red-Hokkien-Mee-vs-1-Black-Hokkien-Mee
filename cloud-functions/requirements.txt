@@ -6,3 +6,5 @@ fastparquet
 pyarrow
 requests
 datetime
+google-cloud-firestore==2.14.0
+grpcio==1.60.0
