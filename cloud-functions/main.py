@@ -39,17 +39,8 @@ def start_sync(request):
         
         # 2. CACHE CURRENT DATABASE (The Speed Trick)
         # Fetch only the necessary fields to save memory
-        existing_prices = {}
         # Fetching all documents at once
         docs = db.collection("market_prices").get() 
-        
-        for doc in docs:
-            d = doc.to_dict()
-            # We store the ID (item_premise) and the current month/price
-            existing_prices[doc.id] = {
-                "month": d.get('month_year', ''), 
-                "price": d.get('price_max', 0)
-            }
 
         # 3. PREPARE UPDATES
         print("🏠 Loading premise lookup data...")
@@ -87,15 +78,16 @@ def start_sync(request):
         acount = 0
         
         for row in new_max_df.to_dict('records'):
-            composite_id = f"{int(row['item_code'])}_{int(row['premise_code'])}"
+            item_id = str(row['item_code'])
+            premise_id = str(row['premise_code'])
+            composite_id = f"{item_id}_{premise_id}"
+            
             doc_ref = db.collection("market_prices").document(composite_id)
             
-            # We use batch.set with merge=True. 
-            # This will create new docs OR update existing ones without needing a .get()
             batch.set(doc_ref, {
-                "item_code": int(row['item_code']),
+                "item_code": int(item_id),
                 "item_name": row['item'],
-                "premise_code": str(int(float(row['premise_code']))),
+                "premise_code": premise_id,
                 "price_max": round(row['price'], 2),
                 "last_updated": row['date'],
                 "month_year": row['month_year'],
