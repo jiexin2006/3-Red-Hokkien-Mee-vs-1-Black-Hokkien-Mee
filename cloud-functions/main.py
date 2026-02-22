@@ -72,6 +72,9 @@ def start_sync(request):
         batch = db.batch()
         count = 0
         acount = 0
+        total_to_sync = len(new_max_df)
+        
+        print(f"📦 Starting sync of {total_to_sync} unique price points...")
         
         for row in new_max_df.to_dict('records'):
             item_id = str(row['item_code'])
@@ -93,13 +96,15 @@ def start_sync(request):
             
             count += 1
             acount += 1
+            
+            # Commit every 500 items
             if count >= 500:
                 batch.commit()
+                print(f"📊 Progress: {acount}/{total_to_sync} synced...")
                 batch = db.batch()
                 count = 0
                 
-        batch.commit()
-        print("🚀 Blind Sync Complete - No Reads Performed.")
+        batch.commit() # Final commit for the remaining items
         print(f"Updated {acount} prices for {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         return "Successfuly sync", 200
     except Exception as e:
