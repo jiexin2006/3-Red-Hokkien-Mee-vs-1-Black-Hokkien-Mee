@@ -36,13 +36,9 @@ def start_sync(request):
         df = pd.read_parquet(DATA_URL)
         df['date'] = pd.to_datetime(df['date'])
         df['month_year'] = df['date'].dt.to_period('M').astype(str)
-        
-        # 2. CACHE CURRENT DATABASE (The Speed Trick)
-        # Fetch only the necessary fields to save memory
-        # Fetching all documents at once
-        docs = db.collection("market_prices").get() 
 
-        # 3. PREPARE UPDATES
+
+        # PREPARE UPDATES
         print("🏠 Loading premise lookup data...")
         premise_df = pd.read_csv("lookup_premise.csv", dtype={'premise_code': str})
         print("🏠 Loading items lookup data...")
@@ -72,7 +68,7 @@ def start_sync(request):
             'state': 'first'      # Keeps the state
         }).reset_index()
 
-        # 4. PROCESS WITH LOGIC    
+        # PROCESS WITH LOGIC    
         batch = db.batch()
         count = 0
         acount = 0
