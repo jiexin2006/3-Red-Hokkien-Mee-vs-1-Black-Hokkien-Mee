@@ -36,6 +36,11 @@ def start_sync(request):
         df = pd.read_parquet(DATA_URL)
         df['date'] = pd.to_datetime(df['date'])
         df['month_year'] = df['date'].dt.to_period('M').astype(str)
+        latest_date = df['date'].max()
+        print(f"📅 Latest data found in file: {latest_date.strftime('%Y-%m-%d')}")
+        
+        df = df[df['date'] == latest_date]
+        print(f"✅ Filtered to {len(df)} rows updated on the latest date.")
 
 
         # PREPARE UPDATES
