@@ -9,3 +9,5 @@ requests
 datetime
 google-cloud-firestore==2.14.0
 grpcio==1.62.0
+google-genai
+google-auth

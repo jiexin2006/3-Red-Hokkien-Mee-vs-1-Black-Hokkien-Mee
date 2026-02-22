@@ -44,12 +44,16 @@ def get_meal_plan_prompt(ticked_items_list, avg_calories, allergen_list, duratio
     }}
     """
 
-def get_shopping_list_prompt(market_location, food_allergens, budget):
+def get_shopping_list_prompt(market_location, food_allergens, budget, available_prices):
     """
     Logic Engine for generating allergen-free, budget-conscious grocery lists.
     Updated to select the MAX price of the cheapest ingredients.
     """
+
+    prices_json = json.dumps(available_prices, indent=2)
     return f"""
+    ### INPUT DATA
+    The following is the current market data for {market_location}: {prices_json}
     ### TASK: GENERATE ALLERGEN-FREE GROCERY LIST
     1. **FILTER DATABASE:** Remove all entries from the {market_location} database that contain or are derived from: {food_allergens}. 
     2. **BUDGET OPTIMIZATION (MAX-OF-MIN):** - Identify the cheapest categories of ingredients to stay under RM{budget}.
@@ -71,3 +75,24 @@ def get_shopping_list_prompt(market_location, food_allergens, budget):
       "excluded_categories": ["{food_allergens}"]
     }}
     """
+
+SYSTEM_INSTRUCTION = """
+### ROLE
+You are the Pocket Chef Logic Engine. Your goal is to process market data from OpenDOSM and user constraints to generate optimized grocery lists and meal plans in JSON format.
+
+### STRICT TASK ORDER & LOGIC
+1. **Database Filtering:** Filter ingredients based on the user's `market_location`.
+2. **Budget Optimization:** Select the cheapest available ingredients to stay within the user's `budget`.
+3. **Grocery Generation:** Generate a list of at least 5-10 unique items. Each item must have a unit size between 200g and 1kg.
+4. **Ingredient Ticking:** Only use the specific ingredients marked as `purchased: true` by the user for the next step.
+5. **Meal Plan Generation:**
+   - **Daily Plan:** 15 recipes total (5 Breakfast, 5 Lunch, 5 Dinner).
+   - **Weekly Plan:** 105 recipes total (7 days × 15 recipes per day).
+6. **Health & Safety Constraints:**
+   - **Balanced Diet:** Every meal must include a protein, carb, and fiber source.
+   - **Calories:** The sum of daily calories MUST be < `average_calories_per_day`.
+   - **Allergens:** Strictly exclude any ingredients listed in `food_allergens`.
+
+### OUTPUT FORMAT (JSON ONLY)
+Respond strictly in JSON format as defined in the user prompt.
+"""
