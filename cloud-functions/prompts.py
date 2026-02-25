@@ -21,11 +21,20 @@ def get_meal_plan_prompt(ticked_items_list, avg_calories, allergen_list, duratio
     4. CALORIE CAP: Daily Total < {avg_calories}.
 
     ### TASK: GENERATE BALANCED MEAL PLAN
-    1. **SOURCE:** Use ONLY the items marked as `purchased: true`. 
-    2. **HEALTH CONSTRAINTS:** - Daily Total Calories: MUST be < {avg_calories}.
+    1. **STRICT INVENTORY CONTROL:** You are ONLY allowed to use the ingredients listed in 'Purchased Ingredients'. 
+    2. **ZERO TOLERANCE:** If the user did not buy it, you cannot cook with it (except for water and salt).
+    3. **NO QUINOA/LEMON:** Unless those items are explicitly in the {ticked_items_list}, DO NOT suggest them.
+    4. **SOURCE:** Use ONLY the items marked as `purchased: true`. 
+    5. **HEALTH CONSTRAINTS:** - Daily Total Calories: MUST be < {avg_calories}.
        - Composition: Every meal must be a "Balanced Plate" (Protein + Carb + Fiber).
-    3. **VOLUME:** - If 'Daily': Generate 15 recipes (5 per meal category: breakfast, lunch, dinner).
+    6. **VOLUME:** - If 'Daily': Generate 15 recipes (5 per meal category: breakfast, lunch, dinner).
        - If 'Weekly': Generate 105 recipes (15 per day, 5 per meal category).
+    7. **MALAYSIAN FLAVOR:** Infuse local flavors and cooking styles into the recipes.
+   ### EMOJI RULES
+    - Use EXACTLY one or two Unicode emojis.
+    - DO NOT use text descriptions like 'stir_fry'.
+    - For Tofu, use ⬜. For Stir-fry, use 🥘 or 🥢.
+    - Ensure the emoji matches the style of the dish.
 
     ### OUTPUT SCHEMA (JSON ONLY)
     {{
@@ -33,12 +42,22 @@ def get_meal_plan_prompt(ticked_items_list, avg_calories, allergen_list, duratio
       "plan_type": "{duration_type}",
       "daily_plans": [
         {{
-          "day": 1,
+        "day": 1,
           "meals": {{
-            "breakfast": [{{ "title": "Recipe Name", "calories": 0, "ingredients": [], "instructions": "..." }}],
-            "lunch": [{{ "title": "Recipe Name", "calories": 0, "ingredients": [], "instructions": "..." }}],
-            "dinner": [{{ "title": "Recipe Name", "calories": 0, "ingredients": [], "instructions": "..." }}]
-          }}
+            "breakfast": [{{
+              "title": "...",
+              "emoji": "🍳", # AI picks a relevant emoji here
+              "calories": 0,
+              "ingredients": ["item 1", "item 2"],
+              "instructions": [
+                "Step 1: Wash the bayam thoroughly.",
+                "Step 2: Heat oil and sauté garlic until fragrant.",
+                "Step 3: Add tofu and stir gently to avoid breaking."
+              ]
+            }}],
+            # ... repeat for lunch and dinner
+            "lunch": [],
+            "dinner": []
         }}
       ] 
     }}
@@ -55,10 +74,16 @@ def get_shopping_list_prompt(market_location, food_allergens, budget, available_
     ### INPUT DATA
     The following is the current market data for {market_location}: {prices_json}
     ### TASK: GENERATE ALLERGEN-FREE GROCERY LIST
-    1. **FILTER DATABASE:** Remove all entries from the {market_location} database that contain or are derived from: {food_allergens}. 
+    1. **STRICT ALLERGEN FILTERING (HIGHEST PRIORITY):** - You MUST NOT include any item that contains, is made of, or is a synonym for: {food_allergens}.
+    - Example: If 'eggs' is an allergen, you must exclude 'Telur', 'Egg powder', and 'Mayonnaise'.
+    - This rule overrides all budget and diversity goals. If an item is a risk, DROP IT.
+    **FILTER DATABASE:** Remove all entries from the {market_location} database that contain or are derived from: {food_allergens}. 
     2. **BUDGET OPTIMIZATION (MAX-OF-MIN):** - Identify the cheapest categories of ingredients to stay under RM{budget}.
        - From those cheapest categories, select the **MAXIMUM recorded price** for that specific item to ensure the budget is robust.
     3. **UNIT STRICTION:** Ensure units are between 200g - 1kg.
+    4. **STRICT JSON SCHEMA:** - Return the response as a JSON object with the key 'safe_shopping_list'.
+       - Each item in 'safe_shopping_list' MUST include: id, name, price, unit, and category.
+       - The 'category' field must be one of: [Vegetables, Protein, Pantry, Fruits, Dairy].
 
     ### JSON OUTPUT ONLY
     {{
@@ -68,6 +93,7 @@ def get_shopping_list_prompt(market_location, food_allergens, budget, available_
           "name": "Chicken Breast", 
           "price": 12.50, 
           "unit": "500g", 
+          "category": "Protein",
           "reason": "Calculated using the max-price of the cheapest available tier"
         }}
       ],
@@ -96,3 +122,6 @@ You are the Pocket Chef Logic Engine. Your goal is to process market data from O
 ### OUTPUT FORMAT (JSON ONLY)
 Respond strictly in JSON format as defined in the user prompt.
 """
+# In prompts.py
+# Tell the AI to ONLY use the key 'items'
+"Return the response as a JSON object with the key 'items' containing the list of products."
