@@ -7,6 +7,15 @@ from google import genai
 from google.oauth2 import service_account
 from prompts import get_meal_plan_prompt, get_shopping_list_prompt, SYSTEM_INSTRUCTION
 import random
+from google.cloud.firestore_v1.base_query import FieldFilter
+import traceback
+
+try:
+    df = pd.read_csv("lookup_item.csv")
+    print("CSV Loaded successfully!")
+    print(df.head())
+except Exception as e:
+    print(f"CSV ERROR: {e}")
 
 def get_secret_key(project_id, secret_name):
     client = secretmanager.SecretManagerServiceClient()
@@ -32,8 +41,19 @@ scoped_credentials = service_account.Credentials.from_service_account_info(
 
 item_lookup = pd.read_csv("lookup_item.csv", dtype={'item_code': str})
 def recommend_meal(request):
+    if request.method == 'OPTIONS':
+        headers = {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'POST',
+            'Access-Control-Allow-Headers': 'Content-Type',
+            'Access-Control-Max-Age': '3600'
+        }
+        return ('', 204, headers)
+
+    headers = {'Access-Control-Allow-Origin': '*'}
     try:
         user_data = request.get_json(silent=True) or {}
+        print(f"DEBUG: Received data: {user_data}")
         
         # 1. Determine which engine to use
         # Defaulting to shopping if not specified
@@ -45,7 +65,7 @@ def recommend_meal(request):
             # Fetch data from Firestore for the AI to filters
             random_skip = random.randint(0, 20)
             docs = db.collection("market_prices") \
-                 .where("state", "==", user_state) \
+                 .where(filter=FieldFilter("state", "==", user_state))\
                  .order_by("item_name") \
                  .offset(random_skip) \
                  .limit(50).get()
@@ -97,11 +117,18 @@ def recommend_meal(request):
         else:
             # --- PHASE 2: GENERATE MEAL PLAN ---
             # Call the Meal Plan prompt function
+            # 1. Extract the specific items checked by the user in React
+            ticked_items = user_data.get("purchased_items", [])
+            
+            # 2. Helpful debug print to your terminal to verify the "bag" isn't empty
+            print(f"DEBUG: AI is cooking with: {ticked_items}") 
+
+            # 3. Call the Meal Plan prompt function with the actual ingredient list
             prompt_text = get_meal_plan_prompt(
-                ticked_items_list=user_data.get("purchased_items", []),
+                ticked_items_list=ticked_items,
                 avg_calories=user_data.get("calories", 2000),
                 allergen_list=user_data.get("allergens", []),
-                duration_type=user_data.get("duration", "Daily")
+                duration_type=user_data.get("duration", "daily")
             )
         
         # 2. Setup the Client with the Master System Instruction
@@ -122,7 +149,13 @@ def recommend_meal(request):
             contents=prompt_text
         )
         
-        return response.text, 200, {'Content-Type': 'application/json'}
-        
+        return response.text, 200, headers
+    
     except Exception as e:
-        return json.dumps({"error": str(e)}), 500, {'Content-Type': 'application/json'}
+        print("\n" + "="*50)
+        print("!!! BACKEND CRASH DETECTED !!!")
+        traceback.print_exc() # This prints the EXACT line that failed
+        print("="*50 + "\n")
+        return json.dumps({"error": str(e)}), 500, headers  
+
+ 
