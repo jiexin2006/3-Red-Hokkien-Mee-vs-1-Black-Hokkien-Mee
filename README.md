@@ -6,10 +6,10 @@ This repository contains the full-stack source code for PocketChef, an intellige
 
 ### 👥 The Team
 
-Lim Jie Xin - Backend Architecture & Cloud Infrastructure.
-Chew Jee Syuen - AI Prompt Engineering & Integration
-Ho Hann Yi - Frontend Development & UI/UX Design
-Law Xin Wey - Documentation & Project Management
+Lim Jie Xin - Backend Architecture & Cloud Infrastructure   
+Chew Jee Syuen - AI Prompt Engineering & Integration  
+Ho Hann Yi - Frontend Development & UI/UX Design  
+Law Xin Wey - Documentation & Project Management  
 
 ## 2. Project Overview
 
