@@ -29,7 +29,11 @@ def get_meal_plan_prompt(ticked_items_list, avg_calories, allergen_list, duratio
        - Composition: Every meal must be a "Balanced Plate" (Protein + Carb + Fiber).
     6. **VOLUME:** - If 'Daily': Generate 15 recipes (5 per meal category: breakfast, lunch, dinner).
        - If 'Weekly': Generate 105 recipes (15 per day, 5 per meal category).
-    7. **MALAYSIAN FLAVOR:** Infuse local flavors and cooking styles into the recipes.
+    7. ## CULINARY GUARDRAILS (Strict Enforcement)
+      1. NEVER invent experimental flavor pairings (e.g., no fruit with fish, no sugar in savory meats unless specified by a local style).
+      2. ANCHORING: Every recipe MUST be based on a recognizable cooking style (e.g., Sup, Kari, Goreng, Panggang).
+      3. INGREDIENT SYNERGY: Only combine ingredients that naturally belong together in a professional kitchen. 
+      4. If a low-budget item doesn't fit the recipe logically, DISCARD it rather than forcing a "weird" combination.
    ### EMOJI RULES
     - Use EXACTLY one or two Unicode emojis.
     - DO NOT use text descriptions like 'stir_fry'.
