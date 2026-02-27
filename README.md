@@ -78,7 +78,7 @@ System Architecture diagram:
 
 **Frontend:** React sends user constraints (Budget, State, Allergens) to the backend.
 
-**Data Layer:** Python backend queries Firestore using Composite IDs (state_item_date) to retrieve the freshest, deduplicated price data.
+**Data Layer:** Python backend queries Firestore using Composite IDs to retrieve the freshest, deduplicated price data.
 
 **Intelligence Layer:** The backend feeds this grounded data into Gemini 2.0 Flash with strict System Instructions.
 
