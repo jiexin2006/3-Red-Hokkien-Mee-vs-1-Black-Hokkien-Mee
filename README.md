@@ -73,6 +73,9 @@ PocketChef is an AI-driven platform that consumes real-time price data from Open
 
 PocketChef follows a Serverless Monolithic Function architecture.
 
+System Architecture diagram:
+![System architecture diagram](system_architecture.png)
+
 **Frontend:** React sends user constraints (Budget, State, Allergens) to the backend.
 
 **Data Layer:** Python backend queries Firestore using Composite IDs (state_item_date) to retrieve the freshest, deduplicated price data.
@@ -112,3 +115,6 @@ npm run dev
 **Phase 1:** Transition to a Microservices Architecture to scale the "Price Indexer" and "Recipe Engine" independently for scalability
 
 **Phase 2:** Implement a User Feedback Loop where Gemini 2.0 Flash learns from user ratings to refine its Malaysian recipe suggestions over time.
+
+## 9. Impact
+PocketChef turns data into "Done." By automating the mental load of budget planning, we save users an estimated 2-3 hours per week of manual price comparison. More importantly, we provide a safety net for users with dietary restrictions, ensuring that a low budget never has to mean an unsafe meal.
