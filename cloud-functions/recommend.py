@@ -140,11 +140,13 @@ def recommend_meal(request):
         )
         
         # 3. Call Gemini
-        response = client.models.generate_content(
+        response = client.models.generate_content(    
             model='gemini-2.0-flash', # Or gemini-1.5-flash
             config={
                 'system_instruction': SYSTEM_INSTRUCTION, # Includes your master rules
-                'response_mime_type': 'application/json'  # Ensures strict JSON output
+                'response_mime_type': 'application/json',  # Ensures strict JSON output
+                'temperature': 0.7,
+                'max_output_tokens': 8192
             },
             contents=prompt_text
         )

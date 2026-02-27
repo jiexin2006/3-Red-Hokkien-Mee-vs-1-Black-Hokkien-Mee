@@ -39,6 +39,11 @@ def get_meal_plan_prompt(ticked_items_list, avg_calories, allergen_list, duratio
     - DO NOT use text descriptions like 'stir_fry'.
     - For Tofu, use ⬜. For Stir-fry, use 🥘 or 🥢.
     - Ensure the emoji matches the style of the dish.
+    Be extremely concise.
+    ### CONSTRAINTS FOR TOKEN EFFICIENCY
+    Ingredient descriptions must be short (e.g., "500g Chicken" instead of "500g of fresh boneless chicken breast").
+    Do not include introductory or concluding remarks.
+    Use short keys in JSON (e.g., "desc" instead of "description_of_the_meal").
 
     ### OUTPUT SCHEMA (JSON ONLY)
     {{
