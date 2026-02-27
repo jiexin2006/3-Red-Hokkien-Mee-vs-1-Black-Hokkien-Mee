@@ -27,8 +27,33 @@ def get_meal_plan_prompt(ticked_items_list, avg_calories, allergen_list, duratio
     4. **SOURCE:** Use ONLY the items marked as `purchased: true`. 
     5. **HEALTH CONSTRAINTS:** - Daily Total Calories: MUST be < {avg_calories}.
        - Composition: Every meal must be a "Balanced Plate" (Protein + Carb + Fiber).
-    6. **VOLUME:** - If 'Daily': Generate 15 recipes (5 per meal category: breakfast, lunch, dinner).
-       - If 'Weekly': Generate 105 recipes (15 per day, 5 per meal category).
+    6. ### VOLUME: HIGH VARIETY
+    - Generate 5 Breakfast, 5 Lunch, and 5 Dinner recipes PER DAY for the requested duration ({duration_type}).
+
+    ### STRICT TOKEN BUDGET
+    1. Instructions: EXACTLY 2 steps per recipe. Max 8 words per step.
+    2. Ingredients: List ONLY 3 main items.
+    3. NO intro/outro. JSON ONLY.
+
+    ### OUTPUT SCHEMA (JSON ONLY)
+    {{
+      "daily_plans": [
+        {{
+          "day": 1,
+          "meals": {{
+            "breakfast": [{{
+              "title": "...",
+              "emoji": "🍳",
+              "calories": 0,
+              "ingredients": ["item 1", "item 2", "item 3"],
+              "instructions": ["Step 1: Short text.", "Step 2: Short text."]
+            }}],
+            "lunch": [],
+            "dinner": []
+          }}
+        }}
+      ] 
+    }}
     7. ## CULINARY GUARDRAILS (Strict Enforcement)
       1. NEVER invent experimental flavor pairings (e.g., no fruit with fish, no sugar in savory meats unless specified by a local style).
       2. ANCHORING: Every recipe MUST be based on a recognizable cooking style (e.g., Sup, Kari, Goreng, Panggang).
@@ -120,9 +145,10 @@ You are the Pocket Chef Logic Engine. Your goal is to process market data from O
 2. **Budget Optimization:** Select the cheapest available ingredients to stay within the user's `budget`.
 3. **Grocery Generation:** Generate a list of at least 5-10 unique items. Each item must have a unit size between 200g and 1kg.
 4. **Ingredient Ticking:** Only use the specific ingredients marked as `purchased: true` by the user for the next step.
-5. **Meal Plan Generation:**
-   - **Daily Plan:** 15 recipes total (5 Breakfast, 5 Lunch, 5 Dinner).
-   - **Weekly Plan:** 105 recipes total (7 days × 15 recipes per day).
+5. **Meal Plan Generation:** 
+   - Generate the number of days specified in the user prompt.
+   - For each day, provide 5 Breakfast, 5 Lunch, and 5 Dinner options.
+   - STAY CONCISE to prevent JSON truncation.
 6. **Health & Safety Constraints:**
    - **Balanced Diet:** Every meal must include a protein, carb, and fiber source.
    - **Calories:** The sum of daily calories MUST be < `average_calories_per_day`.

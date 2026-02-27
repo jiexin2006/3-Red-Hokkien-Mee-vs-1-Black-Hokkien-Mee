@@ -119,6 +119,9 @@ def recommend_meal(request):
             # Call the Meal Plan prompt function
             # 1. Extract the specific items checked by the user in React
             ticked_items = user_data.get("purchased_items", [])
+
+            start_day = user_data.get("start_day", 1) 
+            requested_duration = user_data.get("duration", "daily")
             
             # 2. Helpful debug print to your terminal to verify the "bag" isn't empty
             print(f"DEBUG: AI is cooking with: {ticked_items}") 
@@ -128,8 +131,14 @@ def recommend_meal(request):
                 ticked_items_list=ticked_items,
                 avg_calories=user_data.get("calories", 2000),
                 allergen_list=user_data.get("allergens", []),
-                duration_type=user_data.get("duration", "daily")
+                duration_type=requested_duration
             )
+            # 2. ADD THE CRITICAL INSTRUCTION HERE
+            # This forces Gemini to label the JSON keys correctly for your UI merge
+            prompt_text += f"\nCRITICAL: Start numbering the days from Day {start_day}."
+            
+            # Optional: Add an ultra-concise rule to prevent the 34KB truncation crash
+            prompt_text += "\nULTRA-CONCISE: Each instruction must be under 10 words."
         
         # 2. Setup the Client with the Master System Instruction
         client = genai.Client(

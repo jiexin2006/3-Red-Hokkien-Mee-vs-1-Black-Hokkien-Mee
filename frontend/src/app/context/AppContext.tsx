@@ -219,11 +219,44 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     );
   };
 
+  const mapAIResponseToRecipes = (data: any): Recipe[] => {
+  const plans = data.daily_plans || data.meal_plan || data.plans;
+  const processedRecipes: Recipe[] = [];
+
+  if (plans && Array.isArray(plans)) {
+    plans.forEach((dayPlan: any) => {
+      if (dayPlan.meals) {
+        Object.entries(dayPlan.meals).forEach(([mealType, recipes]: [string, any]) => {
+          if (Array.isArray(recipes)) {
+            recipes.forEach((recipeData: any) => {
+              processedRecipes.push({
+                id: `ai-${Math.random().toString(36).substr(2, 9)}`,
+                title: recipeData.title,
+                emoji: recipeData.emoji || "🍲",
+                image: `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80&sig=${Math.random()}`,
+                calories: recipeData.calories || 0,
+                time: "25 min",
+                servings: 2,
+                ingredients: recipeData.ingredients,
+                steps: Array.isArray(recipeData.instructions)
+                  ? recipeData.instructions
+                  : [recipeData.instructions],
+                mealType: (mealType.charAt(0).toUpperCase() + mealType.slice(1)) as any,
+                day: dayPlan.day
+              });
+            });
+          }
+        });
+      }
+    });
+  }
+  return processedRecipes;
+};
+
   const generateRecipes = async () => {
   setIsLoading(true);
-  
   const BRIDGE_URL = 'https://pocketchef-ai-service-160562435798.europe-west1.run.app';
-  // 1. Capture the names of checked items to send to the AI
+
   const purchasedItems = generatedGroceries
     .filter(item => checkedGroceryIds.includes(item.id))
     .map(item => item.name);
@@ -234,60 +267,49 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return;
   }
 
+  const basePayload = {
+    task: 'meal_plan',
+    state: location,
+    purchased_items: purchasedItems,
+    calories: calories,
+    allergens: allergens === 'None' ? [] : allergens.split(',').map(s => s.trim()),
+    instructions: "BE CONCISE. 3 steps max per recipe. 1 emoji max." 
+  };
+
   try {
-    const response = await fetch(BRIDGE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        task: 'meal_plan',
-        state: location,
-        purchased_items: purchasedItems,
-        calories: calories,
-        duration: planDuration,
-        allergens: allergens === 'None' ? [] : allergens.split(',').map(s => s.trim())
+    // Split 7 days into 3 batches to avoid the 34KB payload wall
+    const [res1, res2, res3] = await Promise.all([
+      fetch(BRIDGE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...basePayload, duration: '2_days', start_day: 1 }) // Days 1-2
+      }),
+      fetch(BRIDGE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...basePayload, duration: '2_days', start_day: 3 }) // Days 3-4
+      }),
+      fetch(BRIDGE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...basePayload, duration: '3_days', start_day: 5 }) // Days 5-7
       })
-    });
+    ]);
 
-    // 2. Clear the old recipes and map the AI's REAL suggestions
-    const data = await response.json();
-    console.log("Full AI Response:", data); // Check this in your browser console!
+    if (!res1.ok || !res2.ok || !res3.ok) throw new Error("One part of the 105-recipe plan failed.");
 
-    // 1. Create a fallback to catch different key names from the AI
-    const plans = data.daily_plans || data.meal_plan || data.plans;
+    const [data1, data2, data3] = await Promise.all([res1.json(), res2.json(), res3.json()]);
 
-    // 2. Use the flexible 'plans' variable instead of 'data.daily_plans'
-    if (plans && Array.isArray(plans)) {
-      const realAIRecipes: Recipe[] = [];
+    // Merge the 105 recipes into one state
+    setGeneratedRecipes([
+      ...mapAIResponseToRecipes(data1),
+      ...mapAIResponseToRecipes(data2),
+      ...mapAIResponseToRecipes(data3)
+    ]);
 
-      plans.forEach((dayPlan: any) => {
-        // AI returns meals grouped by type (breakfast, lunch, dinner)
-        Object.entries(dayPlan.meals).forEach(([mealType, recipes]: [string, any]) => {
-          recipes.forEach((recipeData: any) => {
-        realAIRecipes.push({
-          id: `ai-${Math.random().toString(36).substr(2, 9)}`,
-          title: recipeData.title,
-          emoji: recipeData.emoji || "🍲", // Save the emoji
-          image: `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80&sig=${Math.random()}`,
-          calories: recipeData.calories || 0,
-          time: "25 min", 
-          servings: 2,
-          ingredients: recipeData.ingredients,
-          // The fix: safely handles both string and array inputs
-          steps: Array.isArray(recipeData.instructions) 
-                 ? recipeData.instructions 
-                 : [recipeData.instructions], 
-          mealType: mealType.charAt(0).toUpperCase() + mealType.slice(1) as any,
-          day: dayPlan.day
-            });
-          });
-        });
-      });
-
-      setGeneratedRecipes(realAIRecipes); 
-    } else {
-      console.error("AI returned data but no 'plans' key was found!", data);}
   } catch (error) {
-    console.error("Failed to generate real recipes:", error);
+    console.error("High-volume generation failed:", error);
+    alert("The AI is struggling with 105 recipes. Try again or reduce duration.");
   } finally {
     setIsLoading(false);
   }
